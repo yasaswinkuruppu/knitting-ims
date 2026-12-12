@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knitting Production &amp; Inventory Management System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <div class="flex items-center gap-2">
+      <span id="toast-icon"></span>
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-view" class="min-h-screen flex items-center justify-center bg-slate-50">
+    <div class="text-center space-y-2">
+      <div class="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+      <p class="text-xs font-medium text-slate-500">Connecting to database...</p>
+    </div>
+  </div>
+
+  <!-- AUTH VIEW (SIGN IN / CREATE ACCOUNT) -->
+  <div id="login-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="layers" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Knitting Inventory System</h1>
+          <p class="text-xs text-slate-500">Production Tracking &amp; Delivery Schedule</p>
+        </div>
+      </div>
+
+      <!-- Auth Mode Toggle -->
+      <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 mb-5">
+        <button id="auth-tab-signin" type="button"
+          class="rounded-lg bg-white py-2 text-xs font-semibold text-slate-900 shadow-sm transition cursor-pointer">
+          Sign In
+        </button>
+        <button id="auth-tab-signup" type="button"
+          class="rounded-lg py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition cursor-pointer">
+          Create Account
+        </button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email</label>
+          <input id="login-email" type="email" required placeholder="name@example.com"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter password"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+        <div id="login-error" class="hidden rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></div>
+        <button id="btn-signin-submit" type="submit"
+          class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition cursor-pointer">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="hidden space-y-4">
+        <div>
+          <label for="signup-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
+          <input id="signup-name" type="text" required placeholder="e.g. Yasaswin Kuruppu"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+        <div>
+          <label for="signup-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email</label>
+          <input id="signup-email" type="email" required placeholder="name@example.com"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+        <div>
+          <label for="signup-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password (Min 6 chars)</label>
+          <input id="signup-password" type="password" minlength="6" required placeholder="Create password"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+        <div id="signup-error" class="hidden rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></div>
+        <button id="btn-signup-submit" type="submit"
+          class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition cursor-pointer">
+          Create Account
+        </button>
+        <p class="text-[11px] text-slate-500 text-center">
+          First account registered becomes Admin automatically. Additional users require Admin approval.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- PENDING APPROVAL VIEW -->
+  <div id="pending-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="w-full max-w-md rounded-2xl bg-white p-7 shadow-lg border border-slate-200 text-center space-y-4">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+        <i data-lucide="shield-alert" class="h-6 w-6"></i>
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">Account Pending Admin Approval</h2>
+      <p class="text-sm text-slate-600">
+        Your account (<strong id="pending-email"></strong>) has been created, but an Admin must approve your access before you can view or edit Knitting Department data.
+      </p>
+      <div class="flex gap-2 justify-center pt-2">
+        <button id="btn-pending-refresh" type="button"
+          class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+          Check Approval Status
+        </button>
+        <button id="btn-pending-logout" type="button"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <!-- Brand -->
+          <div class="flex items-center gap-3">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <i data-lucide="layers" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Knitting Department IMS</h1>
+              <p class="text-[11px] text-slate-500">Order &amp; Production Tracker</p>
+            </div>
+          </div>
+
+          <!-- Live Clock + Refresh + User Controls -->
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums border border-slate-200">
+              <i data-lucide="clock" class="h-3.5 w-3.5 text-indigo-600"></i>
+              <span id="live-clock">--</span>
+            </div>
+
+            <button id="btn-refresh-data" type="button" title="Sync latest data"
+              class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Sync</span>
+            </button>
+
+            <div class="flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-100">
+              <i data-lucide="user" class="h-3.5 w-3.5"></i>
+              <span id="current-user-name">User</span>
+              <span id="current-user-badge" class="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">User</span>
+            </div>
+
+            <button id="btn-logout" type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+              <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1 -mb-px overflow-x-auto">
+          <button id="tab-orders" type="button" data-tab="orders"
+            class="nav-tab inline-flex items-center gap-1.5 border-b-2 border-indigo-600 px-3 py-2.5 text-xs sm:text-sm font-semibold text-indigo-600 whitespace-nowrap cursor-pointer">
+            <i data-lucide="search" class="h-4 w-4"></i>
+            Orders &amp; Schedule
+          </button>
+          <button id="tab-new-order" type="button" data-tab="new-order"
+            class="nav-tab inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
+            <i data-lucide="plus-circle" class="h-4 w-4"></i>
+            Add New Order
+          </button>
+          <button id="tab-admin" type="button" data-tab="admin"
+            class="nav-tab inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
+            <i data-lucide="shield" class="h-4 w-4"></i>
+            User Management
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      <!-- PANEL 1: ORDERS & DELIVERY SCHEDULE -->
+      <section id="panel-orders" class="space-y-5">
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Active Orders</p>
+            <p id="kpi-orders" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">0</p>
+          </div>
+          <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Ordered (lbs)</p>
+            <p id="kpi-total-qty" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">0</p>
+          </div>
+          <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Produced (lbs)</p>
+            <p id="kpi-produced-qty" class="mt-1 text-2xl font-bold text-indigo-600 tabular-nums">0</p>
+          </div>
+          <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Batches Ready / Delivered</p>
+            <p id="kpi-ready-batches" class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">0 / 0</p>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label for="search-text" class="block text-xs font-semibold text-slate-600 mb-1">Search by Order No / Customer / Fabric</label>
+              <div class="relative">
+                <i data-lucide="search" class="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="search-text" type="text" placeholder="e.g. 000 001 or Brandix..."
+                  class="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+            </div>
+            <div class="sm:col-span-3">
+              <label for="search-date" class="block text-xs font-semibold text-slate-600 mb-1">Filter by Delivery Date</label>
+              <input id="search-date" type="date"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="filter-status" class="block text-xs font-semibold text-slate-600 mb-1">Batch Status</label>
+              <select id="filter-status"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                <option value="all">All Statuses</option>
+                <option value="active">In Progress</option>
+                <option value="ready">Ready to Deliver</option>
+                <option value="delivered">Delivered</option>
+                <option value="queued">Queued</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex gap-2">
+              <button id="btn-clear-filters" type="button"
+                class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Existing Orders Schedule Table -->
+        <div class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 bg-slate-50/70">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Existing Orders &amp; Delivery Schedule</h2>
+              <p class="text-xs text-slate-500">Click any Order No to open its Daily Production Log &amp; Expected Date calculations</p>
+            </div>
+            <button id="btn-quick-new-order" type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+              New Order
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Order No &amp; Details</th>
+                  <th class="px-4 py-3 text-right">Quantity (lbs)</th>
+                  <th class="px-4 py-3">Delivery Date</th>
+                  <th class="px-4 py-3">Expected Date</th>
+                  <th class="px-4 py-3">Actual Date</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="orders-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: SINGLE ORDER DETAIL & DAILY PRODUCTION LOG -->
+      <section id="panel-order-detail" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button id="btn-back-orders" type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            Back to All Orders
+          </button>
+          <button id="btn-delete-order" type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+            Delete Order
+          </button>
+        </div>
+
+        <!-- Order Header Card -->
+        <div class="rounded-xl bg-white p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Order No</span>
+                <h2 id="detail-order-no" class="text-xl font-bold text-slate-900 tabular-nums">--</h2>
+              </div>
+              <div id="detail-meta" class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600"></div>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-slate-500">Total Order Quantity</p>
+              <p id="detail-total-qty" class="text-2xl font-bold text-slate-900 tabular-nums">0 lbs</p>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+              <span>Overall Production Progress: <strong id="detail-produced-summary" class="text-slate-900">0 / 0 lbs</strong></span>
+              <span id="detail-progress-pct" class="tabular-nums font-bold text-indigo-600">0%</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div id="detail-progress-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Summary Stats -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+            <div class="rounded-lg bg-slate-50 p-3">
+              <p class="text-[11px] font-medium text-slate-500">Avg. Daily Production</p>
+              <p id="detail-avg-prod" class="text-base font-bold text-slate-900 tabular-nums">0 lbs/day</p>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <p class="text-[11px] font-medium text-slate-500">Avg. Efficiency</p>
+              <p id="detail-avg-eff" class="text-base font-bold text-slate-900 tabular-nums">0%</p>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <p class="text-[11px] font-medium text-slate-500">Active Batch Target</p>
+              <p id="detail-active-batch" class="text-base font-bold text-indigo-600 tabular-nums">--</p>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <p class="text-[11px] font-medium text-slate-500">Latest Expected Date</p>
+              <p id="detail-latest-expected" class="text-base font-bold text-amber-600 tabular-nums">--</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batches Table for This Order -->
+        <div class="rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-4 py-3 bg-slate-50/70">
+            <h3 class="text-sm font-bold text-slate-900">Delivery Batches (Fixed Customer Dates &amp; Actual Delivery)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-2.5">Batch</th>
+                  <th class="px-4 py-2.5 text-right">Quantity (lbs)</th>
+                  <th class="px-4 py-2.5 text-right">Cumulative Target</th>
+                  <th class="px-4 py-2.5 min-w-[170px]">Batch Progress</th>
+                  <th class="px-4 py-2.5">Customer Delivery Date</th>
+                  <th class="px-4 py-2.5">Expected Date</th>
+                  <th class="px-4 py-2.5">Actual Delivery Date</th>
+                  <th class="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody id="detail-batches-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Daily Production Log & Add Form -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Add Daily Production Entry Form -->
+          <div class="lg:col-span-4 rounded-xl bg-white p-5 border border-slate-200 shadow-sm h-fit">
+            <h3 class="text-sm font-bold text-slate-900 mb-1">Log Daily Target / Production</h3>
+            <p class="text-xs text-slate-500 mb-4">Enter today&apos;s Target in the morning (leave Actual blank). Update Actual Production the next morning directly in the table.</p>
+            <form id="add-log-form" class="space-y-3.5">
+              <div>
+                <label for="log-date" class="block text-xs font-semibold text-slate-600 mb-1">Production Date</label>
+                <input id="log-date" type="date" required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <div>
+                <label for="log-target" class="block text-xs font-semibold text-slate-600 mb-1">Daily Target (lbs) *</label>
+                <input id="log-target" type="number" min="1" step="1" required placeholder="e.g. 4000"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <div>
+                <label for="log-actual" class="block text-xs font-semibold text-slate-600 mb-1">Actual Production (lbs) <span class="font-normal text-slate-400">(optional)</span></label>
+                <input id="log-actual" type="number" min="0" step="1" placeholder="Leave blank if pending"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <button type="submit"
+                class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+                Save Daily Entry
+              </button>
+            </form>
+          </div>
+
+          <!-- Daily Production Table -->
+          <div class="lg:col-span-8 rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <div class="border-b border-slate-200 px-4 py-3 bg-slate-50/70">
+              <h3 class="text-sm font-bold text-slate-900">Daily Production Log</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="px-3.5 py-2.5">Date</th>
+                    <th class="px-3.5 py-2.5 text-right">Target</th>
+                    <th class="px-3.5 py-2.5 text-right">Actual</th>
+                    <th class="px-3.5 py-2.5 text-right">Efficiency</th>
+                    <th class="px-3.5 py-2.5 text-right">Total Up To Date</th>
+                    <th class="px-3.5 py-2.5">Expected Date</th>
+                    <th class="px-3.5 py-2.5 text-right"></th>
+                  </tr>
+                </thead>
+                <tbody id="detail-logs-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: ADD NEW ORDER -->
+      <section id="panel-new-order" class="hidden max-w-3xl mx-auto">
+        <div class="rounded-xl bg-white p-6 border border-slate-200 shadow-sm">
+          <h2 class="text-lg font-bold text-slate-900">Add New Knitting Order</h2>
+          <p class="text-xs text-slate-500 mt-0.5 mb-5">Enter order details and one or more customer delivery batches.</p>
+
+          <form id="new-order-form" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="new-order-no" class="block text-xs font-semibold text-slate-600 mb-1">Order No *</label>
+                <input id="new-order-no" type="text" required placeholder="e.g. 420 583"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <div>
+                <label for="new-customer" class="block text-xs font-semibold text-slate-600 mb-1">Customer Name *</label>
+                <input id="new-customer" type="text" required placeholder="e.g. MAS Active"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <div>
+                <label for="new-fabric" class="block text-xs font-semibold text-slate-600 mb-1">Fabric Type *</label>
+                <input id="new-fabric" type="text" required placeholder="e.g. Single Jersey 100% Cotton"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="new-gsm" class="block text-xs font-semibold text-slate-600 mb-1">GSM *</label>
+                  <input id="new-gsm" type="number" min="40" max="600" required placeholder="e.g. 160"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                </div>
+                <div>
+                  <label for="new-machine" class="block text-xs font-semibold text-slate-600 mb-1">Machine No *</label>
+                  <input id="new-machine" type="text" required placeholder="e.g. M-12"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Batches -->
+            <div class="border-t border-slate-200 pt-4">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Delivery Batches (Fixed Values)</h3>
+                  <p class="text-xs text-slate-500">Total Quantity: <strong id="new-order-total-preview" class="text-indigo-600 tabular-nums">0 lbs</strong></p>
+                </div>
+                <button id="btn-add-batch-row" type="button"
+                  class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+                  <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                  Add Batch
+                </button>
+              </div>
+              <div id="new-batches-container" class="space-y-2.5"></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
+              <button id="btn-cancel-new-order" type="button"
+                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit"
+                class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+                Save Order
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PANEL 4: USER MANAGEMENT (ADMIN) -->
+      <section id="panel-admin" class="hidden max-w-4xl mx-auto space-y-5">
+        <div class="rounded-xl bg-white p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">User &amp; Admin Management</h2>
+              <p class="text-xs text-slate-500">New team members can create an account on the login page; Admins can approve access and assign Admin roles here.</p>
+            </div>
+            <span id="admin-access-note" class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">Admin Controls Active</span>
+          </div>
+
+          <!-- Users List -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Name &amp; Email</th>
+                  <th class="px-4 py-3">Access</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- SUPABASE CONFIG ---
+    const SUPABASE_URL = 'https://sidoiuxpwjqhxhevupav.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_17hFFDzrZ0-aq6tbrUFH-Q_GPu2MQXr';
+
+    const memoryStorage = {};
+    const safeStorage = {
+      getItem: (key) => {
+        try { return window.localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; }
+      },
+      setItem: (key, value) => {
+        memoryStorage[key] = value;
+        try { window.localStorage.setItem(key, value); } catch (e) {}
+      },
+      removeItem: (key) => {
+        delete memoryStorage[key];
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      }
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { storage: safeStorage }
+    });
+
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    let state = {
+      session: null,
+      profile: null,
+      profiles: [],
+      orders: [],
+      activeTab: 'orders',
+      selectedOrderId: null
+    };
+
+    // --- UI HELPERS ---
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const iconEl = document.getElementById('toast-icon');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = msg;
+      iconEl.innerHTML = type === 'error'
+        ? '<span class="text-rose-400 font-bold">!</span>'
+        : '<span class="text-emerald-400 font-bold">✓</span>';
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function addCalendarDays(isoDate, days) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCDate(dt.getUTCDate() + days);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function formatShortDate(isoDate) {
+      if (!isoDate) return '—';
+      const [y, m, d] = isoDate.split('-');
+      const monthLabel = MONTH_NAMES[Number(m) - 1] || m;
+      return `${d.padStart(2, '0')}-${monthLabel}-${y}`;
+    }
+
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = MONTH_NAMES[now.getMonth()];
+      const year = now.getFullYear();
+      const time = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = `${day}-${month}-${year}, ${time}`;
+    }
+
+    function statusBadgeHTML(status) {
+      switch (status) {
+        case 'delivered':
+          return '<span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Delivered</span>';
+        case 'ready':
+          return '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">Completed / Ready</span>';
+        case 'active':
+          return '<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200">In Progress</span>';
+        default:
+          return '<span class="inline-flex items-center rounded-full bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-500 border border-slate-200">Queued</span>';
+      }
+    }
+
+    // --- ANALYTICS ENGINE ---
+    function computeOrderAnalytics(order) {
+      const sortedBatches = [...(order.order_batches || [])].sort((a, b) => a.delivery_date.localeCompare(b.delivery_date));
+      const sortedLogs = [...(order.production_logs || [])].sort((a, b) => a.log_date.localeCompare(b.log_date));
+      const totalOrderQty = sortedBatches.reduce((sum, b) => sum + Number(b.quantity), 0);
+
+      let cumTarget = 0;
+      const batchTargets = sortedBatches.map(b => {
+        cumTarget += Number(b.quantity);
+        return cumTarget;
+      });
+
+      let runningProd = 0;
+      let sumEff = 0;
+      let completedDaysCount = 0;
+      let latestExpectedDate = null;
+
+      const computedLogs = sortedLogs.map(log => {
+        const target = Number(log.target) || 0;
+        const hasActual = log.actual !== null && log.actual !== '' && log.actual !== undefined;
+
+        if (!hasActual) {
+          return {
+            ...log,
+            hasActual: false,
+            efficiency: null,
+            totalUpToDate: null,
+            expectedDate: null
+          };
+        }
+
+        const actual = Number(log.actual) || 0;
+        runningProd += actual;
+        completedDaysCount += 1;
+        const efficiency = target > 0 ? (actual / target) * 100 : 0;
+        sumEff += efficiency;
+        const avgProd = runningProd / completedDaysCount;
+
+        const activeIdx = batchTargets.findIndex(t => runningProd < t);
+        let expectedDate = null;
+
+        if (activeIdx === -1) {
+          expectedDate = 'Completed';
+        } else if (avgProd > 0) {
+          const remainingForBatch = batchTargets[activeIdx] - runningProd;
+          const roundedDays = Math.ceil(remainingForBatch / avgProd);
+          expectedDate = addCalendarDays(log.log_date, roundedDays);
+        }
+
+        latestExpectedDate = expectedDate;
+
+        return {
+          ...log,
+          hasActual: true,
+          efficiency,
+          totalUpToDate: runningProd,
+          expectedDate
+        };
+      });
+
+      const totalProduced = runningProd;
+      const avgDailyProd = completedDaysCount > 0 ? totalProduced / completedDaysCount : 0;
+      const avgEfficiency = completedDaysCount > 0 ? sumEff / completedDaysCount : 0;
+
+      let activeBatchAssigned = false;
+      const computedBatches = sortedBatches.map((b, idx) => {
+        const cTarget = batchTargets[idx];
+        const prevTarget = idx === 0 ? 0 : batchTargets[idx - 1];
+        const batchProduced = Math.max(0, Math.min(Number(b.quantity), totalProduced - prevTarget));
+        const batchPct = Number(b.quantity) > 0 ? (batchProduced / Number(b.quantity)) * 100 : 0;
+
+        let status = 'queued';
+        let expectedDate = '—';
+
+        if (b.actual_date) {
+          status = 'delivered';
+          expectedDate = b.actual_date;
+        } else if (totalProduced >= cTarget) {
+          status = 'ready';
+          expectedDate = 'Ready';
+        } else if (!activeBatchAssigned) {
+          status = 'active';
+          activeBatchAssigned = true;
+          expectedDate = latestExpectedDate && latestExpectedDate !== 'Completed' ? latestExpectedDate : 'Pending log';
+        }
+
+        return {
+          ...b,
+          index: idx + 1,
+          cumulativeTarget: cTarget,
+          batchProduced,
+          batchPct,
+          status,
+          expectedDate
+        };
+      });
+
+      return {
+        totalOrderQty,
+        totalProduced,
+        avgDailyProd,
+        avgEfficiency,
+        latestExpectedDate,
+        computedLogs,
+        computedBatches
+      };
+    }
+
+    // --- DATA FETCHING ---
+    async function loadSessionAndData(passedSession = null) {
+      let session = passedSession;
+      if (!session) {
+        const { data } = await sb.auth.getSession();
+        session = data ? data.session : null;
+      }
+      state.session = session;
+      document.getElementById('loading-view').classList.add('hidden');
+
+      if (!session) {
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('pending-view').classList.add('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        return false;
+      }
+
+      const { data: profile, error: profErr } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .single();
+
+      if (profErr || !profile) {
+        showToast('Profile error: ' + (profErr ? profErr.message : 'Not found'), 'error');
+        return false;
+      }
+
+      state.profile = profile;
+
+      if (!profile.is_active) {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('pending-email').textContent = profile.email;
+        document.getElementById('pending-view').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        return true;
+      }
+
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('pending-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('current-user-name').textContent = profile.full_name || profile.email;
+      document.getElementById('current-user-badge').textContent = profile.role;
+
+      await fetchOrdersAndProfiles();
+      switchTab(state.activeTab);
+      return true;
+    }
+
+    async function fetchOrdersAndProfiles() {
+      const { data: ordersData, error: ordErr } = await sb
+        .from('orders')
+        .select('*, order_batches(*), production_logs(*)')
+        .order('created_at', { ascending: false });
+
+      if (ordErr) {
+        showToast('Failed to load orders: ' + ordErr.message, 'error');
+      } else {
+        state.orders = ordersData || [];
+      }
+
+      const { data: profilesData } = await sb
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      state.profiles = profilesData || [];
+    }
+
+    // --- NAVIGATION ---
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('panel-orders').classList.toggle('hidden', tab !== 'orders');
+      document.getElementById('panel-order-detail').classList.toggle('hidden', tab !== 'order-detail');
+      document.getElementById('panel-new-order').classList.toggle('hidden', tab !== 'new-order');
+      document.getElementById('panel-admin').classList.toggle('hidden', tab !== 'admin');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tab || (tab === 'order-detail' && btn.dataset.tab === 'orders');
+        btn.classList.toggle('border-indigo-600', isCurrent);
+        btn.classList.toggle('text-indigo-600', isCurrent);
+        btn.classList.toggle('font-semibold', isCurrent);
+        btn.classList.toggle('border-transparent', !isCurrent);
+        btn.classList.toggle('text-slate-500', !isCurrent);
+      });
+
+      if (tab === 'orders') renderOrdersTable();
+      if (tab === 'order-detail') renderOrderDetail();
+      if (tab === 'admin') renderUsersTable();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- RENDER ORDERS TABLE ---
+    function renderOrdersTable() {
+      const searchText = document.getElementById('search-text').value.trim().toLowerCase();
+      const searchDate = document.getElementById('search-date').value;
+      const filterStatus = document.getElementById('filter-status').value;
+
+      let totalOrderedAll = 0;
+      let totalProducedAll = 0;
+      let totalBatchesAll = 0;
+      let readyOrDeliveredAll = 0;
+
+      const tbody = document.getElementById('orders-table-body');
+      tbody.innerHTML = '';
+      let matchedOrdersCount = 0;
+
+      state.orders.forEach(order => {
+        const analytics = computeOrderAnalytics(order);
+        totalOrderedAll += analytics.totalOrderQty;
+        totalProducedAll += analytics.totalProduced;
+        totalBatchesAll += analytics.computedBatches.length;
+        readyOrDeliveredAll += analytics.computedBatches.filter(b => b.status === 'ready' || b.status === 'delivered').length;
+
+        const textMatch = !searchText ||
+          order.order_no.toLowerCase().includes(searchText) ||
+          order.customer.toLowerCase().includes(searchText) ||
+          order.fabric_type.toLowerCase().includes(searchText);
+
+        if (!textMatch) return;
+
+        const matchingBatches = analytics.computedBatches.filter(b => {
+          const dateMatch = !searchDate || b.delivery_date === searchDate;
+          const statusMatch = filterStatus === 'all' || b.status === filterStatus;
+          return dateMatch && statusMatch;
+        });
+
+        if (matchingBatches.length === 0) return;
+        matchedOrdersCount++;
+
+        matchingBatches.forEach((batch, idx) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition';
+
+          let orderCellHTML = '';
+          if (idx === 0) {
+            orderCellHTML = `
+              <td class="px-4 py-3 align-top" rowspan="${matchingBatches.length}">
+                <button type="button" data-open-order="${order.id}" class="text-left group cursor-pointer">
+                  <span class="inline-flex items-center gap-1.5 font-bold text-indigo-600 group-hover:underline tabular-nums">
+                    ${order.order_no}
+                    <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+                  </span>
+                  <div class="text-xs font-medium text-slate-800 mt-0.5">${order.customer}</div>
+                  <div class="text-[11px] text-slate-500">${order.fabric_type} • ${order.gsm} GSM • ${order.machine_no}</div>
+                  <div class="text-[11px] font-semibold text-slate-600 mt-1 tabular-nums">
+                    Total: ${formatNumber(analytics.totalOrderQty)} lbs
+                    <span class="text-indigo-600">(${formatNumber(analytics.totalProduced)} produced)</span>
+                  </div>
+                </button>
+              </td>
+            `;
+          }
+
+          const expectedDisplay = batch.expectedDate === 'Ready'
+            ? '<span class="text-emerald-600 font-semibold">Ready</span>'
+            : batch.expectedDate === 'Pending log' || batch.expectedDate === '—'
+              ? `<span class="text-slate-400">${batch.expectedDate}</span>`
+              : `<span class="font-semibold text-amber-700 tabular-nums">${formatShortDate(batch.expectedDate)}</span>`;
+
+          const actualDisplay = batch.actual_date
+            ? `<span class="font-medium text-slate-800 tabular-nums">${formatShortDate(batch.actual_date)}</span>`
+            : '<span class="text-slate-400">—</span>';
+
+          const actionCellHTML = idx === 0
+            ? `<td class="px-4 py-3 text-right align-top" rowspan="${matchingBatches.length}">
+                <button type="button" data-open-order="${order.id}"
+                  class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+                  Production Log
+                </button>
+              </td>`
+            : '';
+
+          tr.innerHTML = `
+            ${orderCellHTML}
+            <td class="px-4 py-3 text-right font-semibold text-slate-800 tabular-nums">${formatNumber(batch.quantity)}</td>
+            <td class="px-4 py-3 text-slate-700 tabular-nums font-medium">${formatShortDate(batch.delivery_date)}</td>
+            <td class="px-4 py-3">${expectedDisplay}</td>
+            <td class="px-4 py-3">${actualDisplay}</td>
+            <td class="px-4 py-3">${statusBadgeHTML(batch.status)}</td>
+            ${actionCellHTML}
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+
+      if (matchedOrdersCount === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
+              No orders found. Click <strong>New Order</strong> to add your first order.
+            </td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('kpi-orders').textContent = state.orders.length;
+      document.getElementById('kpi-total-qty').textContent = formatNumber(totalOrderedAll);
+      document.getElementById('kpi-produced-qty').textContent = formatNumber(totalProducedAll);
+      document.getElementById('kpi-ready-batches').textContent = `${readyOrDeliveredAll} / ${totalBatchesAll}`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- RENDER SINGLE ORDER DETAIL ---
+    function renderOrderDetail() {
+      const order = state.orders.find(o => o.id === state.selectedOrderId);
+      if (!order) {
+        switchTab('orders');
+        return;
+      }
+
+      const a = computeOrderAnalytics(order);
+      document.getElementById('detail-order-no').textContent = order.order_no;
+      document.getElementById('detail-meta').innerHTML = `
+        <span><strong>Customer:</strong> ${order.customer}</span>
+        <span><strong>Fabric:</strong> ${order.fabric_type}</span>
+        <span><strong>GSM:</strong> ${order.gsm}</span>
+        <span><strong>Machine:</strong> ${order.machine_no}</span>
+      `;
+      document.getElementById('detail-total-qty').textContent = `${formatNumber(a.totalOrderQty)} lbs`;
+
+      const pct = a.totalOrderQty > 0 ? Math.min(100, (a.totalProduced / a.totalOrderQty) * 100) : 0;
+      document.getElementById('detail-produced-summary').textContent = `${formatNumber(a.totalProduced)} / ${formatNumber(a.totalOrderQty)} lbs`;
+      document.getElementById('detail-progress-pct').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('detail-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('detail-avg-prod').textContent = `${formatNumber(Math.round(a.avgDailyProd))} lbs/day`;
+      document.getElementById('detail-avg-eff').textContent = `${a.avgEfficiency.toFixed(1)}%`;
+
+      const activeBatch = a.computedBatches.find(b => b.status === 'active');
+      document.getElementById('detail-active-batch').textContent = activeBatch
+        ? `Batch #${activeBatch.index} (${formatNumber(activeBatch.quantity)} lbs)`
+        : 'All Batches Complete';
+
+      document.getElementById('detail-latest-expected').textContent = a.latestExpectedDate
+        ? (a.latestExpectedDate === 'Completed' ? 'Completed' : formatShortDate(a.latestExpectedDate))
+        : 'Add a daily log';
+
+      const batchesBody = document.getElementById('detail-batches-body');
+      batchesBody.innerHTML = '';
+      a.computedBatches.forEach(b => {
+        const barColor = b.batchPct >= 100 ? 'bg-emerald-500' : b.batchPct > 0 ? 'bg-indigo-600' : 'bg-slate-300';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-semibold text-slate-700">Batch #${b.index}</td>
+          <td class="px-4 py-2.5 text-right font-semibold tabular-nums">${formatNumber(b.quantity)}</td>
+          <td class="px-4 py-2.5 text-right text-slate-500 tabular-nums">${formatNumber(b.cumulativeTarget)}</td>
+          <td class="px-4 py-2.5">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1 tabular-nums">
+              <span>${formatNumber(b.batchProduced)} / ${formatNumber(b.quantity)}</span>
+              <span class="font-bold text-slate-800">${b.batchPct.toFixed(0)}%</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width: ${b.batchPct.toFixed(1)}%"></div>
+            </div>
+          </td>
+          <td class="px-4 py-2.5 font-medium tabular-nums">${formatShortDate(b.delivery_date)}</td>
+          <td class="px-4 py-2.5 font-semibold text-amber-700 tabular-nums">${b.expectedDate === 'Ready' || b.expectedDate === 'Pending log' || b.expectedDate === '—' ? b.expectedDate : formatShortDate(b.expectedDate)}</td>
+          <td class="px-4 py-2.5">
+            <input type="date" value="${b.actual_date || ''}" data-batch-actual="${b.id}"
+              class="rounded-md border border-slate-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none" />
+          </td>
+          <td class="px-4 py-2.5">${statusBadgeHTML(b.status)}</td>
+        `;
+        batchesBody.appendChild(tr);
+      });
+
+      const logsBody = document.getElementById('detail-logs-body');
+      logsBody.innerHTML = '';
+      if (a.computedLogs.length === 0) {
+        logsBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-500">
+              No daily production logs yet. Add your first entry on the left.
+            </td>
+          </tr>
+        `;
+      } else {
+        a.computedLogs.forEach(log => {
+          const effColor = !log.hasActual
+            ? 'text-slate-400'
+            : (log.efficiency >= 90 ? 'text-emerald-600' : log.efficiency >= 75 ? 'text-amber-600' : 'text-rose-600');
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/70';
+          tr.innerHTML = `
+            <td class="px-3.5 py-2.5 font-medium tabular-nums">${formatShortDate(log.log_date)}</td>
+            <td class="px-3.5 py-2.5 text-right tabular-nums">${formatNumber(log.target)}</td>
+            <td class="px-3.5 py-2.5 text-right">
+              <input type="number" min="0" step="1" value="${log.hasActual ? log.actual : ''}" placeholder="Enter actual"
+                data-log-actual="${log.id}"
+                class="w-24 rounded-md border ${log.hasActual ? 'border-slate-200 bg-white' : 'border-amber-300 bg-amber-50'} px-2 py-1 text-right text-xs font-semibold tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </td>
+            <td class="px-3.5 py-2.5 text-right font-semibold tabular-nums ${effColor}">
+              ${log.hasActual ? log.efficiency.toFixed(2) + '%' : '<span class="text-amber-600 text-xs font-medium">Pending</span>'}
+            </td>
+            <td class="px-3.5 py-2.5 text-right font-semibold text-indigo-700 tabular-nums">
+              ${log.hasActual ? formatNumber(log.totalUpToDate) : '—'}
+            </td>
+            <td class="px-3.5 py-2.5 font-semibold text-amber-700 tabular-nums">
+              ${!log.hasActual ? '<span class="text-slate-400">—</span>' : (log.expectedDate === 'Completed' ? '<span class="text-emerald-600">Completed</span>' : (log.expectedDate ? formatShortDate(log.expectedDate) : '—'))}
+            </td>
+            <td class="px-3.5 py-2.5 text-right">
+              <button type="button" data-delete-log="${log.id}" title="Remove entry"
+                class="text-slate-400 hover:text-rose-600 transition cursor-pointer">
+                <i data-lucide="x" class="h-4 w-4"></i>
+              </button>
+            </td>
+          `;
+          logsBody.appendChild(tr);
+        });
+      }
+
+      const logDateInput = document.getElementById('log-date');
+      if (!logDateInput.value) {
+        logDateInput.value = new Date().toISOString().slice(0, 10);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- NEW ORDER BATCH BUILDER ---
+    function addNewBatchRow(qty = '', date = '') {
+      const container = document.getElementById('new-batches-container');
+      const row = document.createElement('div');
+      row.className = 'batch-input-row grid grid-cols-12 gap-2.5 items-center';
+      row.innerHTML = `
+        <div class="col-span-5">
+          <input type="number" min="1" step="1" required placeholder="Quantity (lbs)" value="${qty}"
+            class="batch-qty w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="col-span-5">
+          <input type="date" required value="${date}"
+            class="batch-date w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="col-span-2 text-right">
+          <button type="button" class="remove-batch-btn rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer">
+            Remove
+          </button>
+        </div>
+      `;
+      container.appendChild(row);
+      updateNewOrderTotalPreview();
+    }
+
+    function updateNewOrderTotalPreview() {
+      let sum = 0;
+      document.querySelectorAll('#new-batches-container .batch-qty').forEach(inp => {
+        sum += Number(inp.value) || 0;
+      });
+      document.getElementById('new-order-total-preview').textContent = `${formatNumber(sum)} lbs`;
+    }
+
+    function resetNewOrderForm() {
+      document.getElementById('new-order-form').reset();
+      document.getElementById('new-batches-container').innerHTML = '';
+      addNewBatchRow();
+      addNewBatchRow();
+    }
+
+    // --- RENDER USERS TABLE (ADMIN) ---
+    function renderUsersTable() {
+      const isAdmin = state.profile && state.profile.role === 'admin';
+      document.getElementById('admin-access-note').textContent = isAdmin ? 'Admin Controls Active' : 'View Only (Admin Required)';
+
+      const tbody = document.getElementById('users-table-body');
+      tbody.innerHTML = '';
+      state.profiles.forEach((u, idx) => {
+        const isSelf = state.profile && state.profile.id === u.id;
+        const isOwner = idx === 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-3">
+            <div class="font-medium text-slate-900">
+              ${u.full_name || 'User'} ${isSelf ? '<span class="ml-1 text-xs text-indigo-600">(You)</span>' : ''}
+            </div>
+            <div class="text-xs text-slate-500">${u.email}</div>
+          </td>
+          <td class="px-4 py-3">
+            <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+              ${u.is_active ? 'Approved' : 'Pending'}
+            </span>
+          </td>
+          <td class="px-4 py-3">
+            <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'}">
+              ${isOwner ? 'Primary Admin' : (u.role === 'admin' ? 'Admin' : 'Team User')}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right space-x-2">
+            ${isAdmin && !isSelf && !isOwner ? `
+              <button type="button" data-toggle-active="${u.id}"
+                class="rounded-lg border ${u.is_active ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'} px-2.5 py-1 text-xs font-semibold transition cursor-pointer">
+                ${u.is_active ? 'Deactivate' : 'Approve'}
+              </button>
+              <button type="button" data-toggle-role="${u.id}"
+                class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                ${u.role === 'admin' ? 'Set as User' : 'Make Admin'}
+              </button>
+            ` : '<span class="text-xs text-slate-400">—</span>'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // --- EVENT LISTENERS ---
+    function bindEvents() {
+      // Auth tab switch
+      document.getElementById('auth-tab-signin').addEventListener('click', () => {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('signup-form').classList.add('hidden');
+        document.getElementById('auth-tab-signin').classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        document.getElementById('auth-tab-signin').classList.remove('text-slate-500');
+        document.getElementById('auth-tab-signup').classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        document.getElementById('auth-tab-signup').classList.add('text-slate-500');
+      });
+
+      document.getElementById('auth-tab-signup').addEventListener('click', () => {
+        document.getElementById('signup-form').classList.remove('hidden');
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('auth-tab-signup').classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        document.getElementById('auth-tab-signup').classList.remove('text-slate-500');
+        document.getElementById('auth-tab-signin').classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        document.getElementById('auth-tab-signin').classList.add('text-slate-500');
+      });
+
+      // Sign In
+      document.getElementById('login-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const errEl = document.getElementById('login-error');
+        errEl.classList.add('hidden');
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          errEl.textContent = error.message;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const ok = await loadSessionAndData(data ? data.session : null);
+        if (ok) showToast('Signed in successfully!');
+      });
+
+      // Sign Up
+      document.getElementById('signup-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fullName = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value;
+        const errEl = document.getElementById('signup-error');
+        errEl.classList.add('hidden');
+
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
+        });
+
+        if (error) {
+          errEl.textContent = error.message;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const ok = await loadSessionAndData(data ? data.session : null);
+        if (ok) showToast('Account created!');
+      });
+
+      // Logout & Pending controls
+      document.getElementById('btn-logout').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        await loadSessionAndData();
+      });
+
+      document.getElementById('btn-pending-logout').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        await loadSessionAndData();
+      });
+
+      document.getElementById('btn-pending-refresh').addEventListener('click', loadSessionAndData);
+
+      document.getElementById('btn-refresh-data').addEventListener('click', async () => {
+        await fetchOrdersAndProfiles();
+        switchTab(state.activeTab);
+        showToast('Data synced from cloud.');
+      });
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.tab === 'new-order') resetNewOrderForm();
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('btn-quick-new-order').addEventListener('click', () => {
+        resetNewOrderForm();
+        switchTab('new-order');
+      });
+
+      document.getElementById('btn-cancel-new-order').addEventListener('click', () => switchTab('orders'));
+      document.getElementById('btn-back-orders').addEventListener('click', () => switchTab('orders'));
+
+      // Filters
+      document.getElementById('search-text').addEventListener('input', renderOrdersTable);
+      document.getElementById('search-date').addEventListener('change', renderOrdersTable);
+      document.getElementById('filter-status').addEventListener('change', renderOrdersTable);
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        document.getElementById('search-text').value = '';
+        document.getElementById('search-date').value = '';
+        document.getElementById('filter-status').value = 'all';
+        renderOrdersTable();
+      });
+
+      // Open order detail
+      document.getElementById('orders-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-open-order]');
+        if (!btn) return;
+        state.selectedOrderId = btn.dataset.openOrder;
+        switchTab('order-detail');
+      });
+
+      // Delete order
+      document.getElementById('btn-delete-order').addEventListener('click', async () => {
+        const { error } = await sb.from('orders').delete().eq('id', state.selectedOrderId);
+        if (error) {
+          showToast('Error deleting order: ' + error.message, 'error');
+          return;
+        }
+        await fetchOrdersAndProfiles();
+        showToast('Order deleted.');
+        switchTab('orders');
+      });
+
+      // Update actual delivery date on a batch
+      document.getElementById('detail-batches-body').addEventListener('change', async e => {
+        const inp = e.target.closest('[data-batch-actual]');
+        if (!inp) return;
+        const actualDate = inp.value || null;
+        const { error } = await sb
+          .from('order_batches')
+          .update({ actual_date: actualDate })
+          .eq('id', inp.dataset.batchActual);
+
+        if (error) {
+          showToast('Update failed: ' + error.message, 'error');
+          return;
+        }
+        await fetchOrdersAndProfiles();
+        renderOrderDetail();
+        showToast('Actual delivery date updated.');
+      });
+
+      // Add daily production log
+      document.getElementById('add-log-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const logDate = document.getElementById('log-date').value;
+        const target = Number(document.getElementById('log-target').value);
+        const rawActual = document.getElementById('log-actual').value.trim();
+        const actual = rawActual === '' ? null : Number(rawActual);
+
+        const { error } = await sb.from('production_logs').insert({
+          order_id: state.selectedOrderId,
+          log_date: logDate,
+          target,
+          actual
+        });
+
+        if (error) {
+          showToast('Error saving log: ' + error.message, 'error');
+          return;
+        }
+        document.getElementById('log-actual').value = '';
+        await fetchOrdersAndProfiles();
+        renderOrderDetail();
+        showToast(actual === null ? 'Daily target saved (Actual pending).' : 'Production log added & Expected Date updated.');
+      });
+
+      // Inline update of Actual Production
+      document.getElementById('detail-logs-body').addEventListener('change', async e => {
+        const inp = e.target.closest('[data-log-actual]');
+        if (!inp) return;
+        const val = inp.value.trim();
+        const actual = val === '' ? null : Number(val);
+
+        const { error } = await sb
+          .from('production_logs')
+          .update({ actual })
+          .eq('id', inp.dataset.logActual);
+
+        if (error) {
+          showToast('Error updating actual: ' + error.message, 'error');
+          return;
+        }
+        await fetchOrdersAndProfiles();
+        renderOrderDetail();
+        showToast('Actual production updated & Expected Date recalculated.');
+      });
+
+      // Delete daily log entry
+      document.getElementById('detail-logs-body').addEventListener('click', async e => {
+        const btn = e.target.closest('[data-delete-log]');
+        if (!btn) return;
+        const { error } = await sb.from('production_logs').delete().eq('id', btn.dataset.deleteLog);
+        if (error) {
+          showToast('Error deleting log: ' + error.message, 'error');
+          return;
+        }
+        await fetchOrdersAndProfiles();
+        renderOrderDetail();
+        showToast('Log entry removed.');
+      });
+
+      // New Order dynamic batches
+      document.getElementById('btn-add-batch-row').addEventListener('click', () => addNewBatchRow());
+      document.getElementById('new-batches-container').addEventListener('input', updateNewOrderTotalPreview);
+      document.getElementById('new-batches-container').addEventListener('click', e => {
+        const btn = e.target.closest('.remove-batch-btn');
+        if (!btn) return;
+        const rows = document.querySelectorAll('#new-batches-container .batch-input-row');
+        if (rows.length <= 1) {
+          showToast('At least one delivery batch is required.', 'error');
+          return;
+        }
+        btn.closest('.batch-input-row').remove();
+        updateNewOrderTotalPreview();
+      });
+
+      // Submit New Order
+      document.getElementById('new-order-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const orderNo = document.getElementById('new-order-no').value.trim();
+        const customer = document.getElementById('new-customer').value.trim();
+        const fabricType = document.getElementById('new-fabric').value.trim();
+        const gsm = Number(document.getElementById('new-gsm').value);
+        const machineNo = document.getElementById('new-machine').value.trim();
+
+        const batches = [];
+        document.querySelectorAll('#new-batches-container .batch-input-row').forEach(row => {
+          const qty = Number(row.querySelector('.batch-qty').value);
+          const date = row.querySelector('.batch-date').value;
+          if (qty > 0 && date) {
+            batches.push({ quantity: qty, delivery_date: date });
+          }
+        });
+
+        if (batches.length === 0) {
+          showToast('Please add at least one valid batch.', 'error');
+          return;
+        }
+
+        const { data: createdOrder, error: ordErr } = await sb
+          .from('orders')
+          .insert({
+            order_no: orderNo,
+            customer,
+            fabric_type: fabricType,
+            gsm,
+            machine_no: machineNo,
+            created_by: state.session.user.id
+          })
+          .select()
+          .single();
+
+        if (ordErr) {
+          showToast('Failed to save order: ' + ordErr.message, 'error');
+          return;
+        }
+
+        const batchRows = batches.map(b => ({
+          order_id: createdOrder.id,
+          quantity: b.quantity,
+          delivery_date: b.delivery_date
+        }));
+
+        const { error: batchErr } = await sb.from('order_batches').insert(batchRows);
+        if (batchErr) {
+          showToast('Order saved, but batches failed: ' + batchErr.message, 'error');
+          return;
+        }
+
+        await fetchOrdersAndProfiles();
+        showToast(`Order ${orderNo} saved to cloud!`);
+        state.selectedOrderId = createdOrder.id;
+        switchTab('order-detail');
+      });
+
+      // Admin User Management
+      document.getElementById('users-table-body').addEventListener('click', async e => {
+        if (!state.profile || state.profile.role !== 'admin') return;
+
+        const toggleActiveBtn = e.target.closest('[data-toggle-active]');
+        if (toggleActiveBtn) {
+          const user = state.profiles.find(u => u.id === toggleActiveBtn.dataset.toggleActive);
+          if (user) {
+            const { error } = await sb
+              .from('profiles')
+              .update({ is_active: !user.is_active })
+              .eq('id', user.id);
+            if (error) {
+              showToast('Update failed: ' + error.message, 'error');
+              return;
+            }
+            await fetchOrdersAndProfiles();
+            renderUsersTable();
+            showToast(user.is_active ? 'User deactivated.' : 'User approved!');
+          }
+          return;
+        }
+
+        const toggleRoleBtn = e.target.closest('[data-toggle-role]');
+        if (toggleRoleBtn) {
+          const user = state.profiles.find(u => u.id === toggleRoleBtn.dataset.toggleRole);
+          if (user) {
+            const newRole = user.role === 'admin' ? 'user' : 'admin';
+            const { error } = await sb
+              .from('profiles')
+              .update({ role: newRole })
+              .eq('id', user.id);
+            if (error) {
+              showToast('Role update failed: ' + error.message, 'error');
+              return;
+            }
+            await fetchOrdersAndProfiles();
+            renderUsersTable();
+            showToast(`Updated role to ${newRole}.`);
+          }
+        }
+      });
+    }
+
+    // --- INIT ---
+    bindEvents();
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadSessionAndData();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
