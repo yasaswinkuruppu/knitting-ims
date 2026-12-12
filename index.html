@@ -17,11 +17,36 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    .print-only {
+      display: none;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-full-width {
+        grid-column: span 12 / span 12 !important;
+      }
+      .shadow-sm, .shadow-lg, .shadow-2xl {
+        box-shadow: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
     <div class="flex items-center gap-2">
       <span id="toast-icon"></span>
       <span id="toast-message"></span>
@@ -135,7 +160,7 @@
   <!-- MAIN APP VIEW -->
   <div id="app-view" class="hidden min-h-screen flex flex-col">
     <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header class="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex flex-wrap items-center justify-between gap-3 py-3">
           <!-- Brand -->
@@ -199,6 +224,19 @@
 
     <!-- Main Content -->
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Print Header (visible only when printing) -->
+      <div class="print-only mb-4 pb-3 border-b-2 border-slate-800">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-lg font-bold text-slate-900">Knitting Department — Inventory &amp; Production Report</h1>
+            <p class="text-xs text-slate-600">Order &amp; Delivery Schedule Summary</p>
+          </div>
+          <div class="text-right text-xs text-slate-600">
+            <div>Printed: <span id="print-timestamp" class="font-semibold">--</span></div>
+          </div>
+        </div>
+      </div>
+
       <!-- PANEL 1: ORDERS & DELIVERY SCHEDULE -->
       <section id="panel-orders" class="space-y-5">
         <!-- Summary KPI Cards -->
@@ -222,7 +260,7 @@
         </div>
 
         <!-- Search & Filter Bar -->
-        <div class="rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
+        <div class="no-print rounded-xl bg-white p-4 border border-slate-200 shadow-sm">
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div class="sm:col-span-5">
               <label for="search-text" class="block text-xs font-semibold text-slate-600 mb-1">Search by Order No / Customer / Fabric</label>
@@ -264,11 +302,23 @@
               <h2 class="text-sm font-bold text-slate-900">Existing Orders &amp; Delivery Schedule</h2>
               <p class="text-xs text-slate-500">Click any Order No to open its Daily Production Log &amp; Expected Date calculations</p>
             </div>
-            <button id="btn-quick-new-order" type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
-              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
-              New Order
-            </button>
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <button id="btn-export-csv" type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                Export CSV
+              </button>
+              <button id="btn-print-orders" type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <i data-lucide="printer" class="h-3.5 w-3.5"></i>
+                Print / PDF
+              </button>
+              <button id="btn-quick-new-order" type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                New Order
+              </button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -280,7 +330,7 @@
                   <th class="px-4 py-3">Expected Date</th>
                   <th class="px-4 py-3">Actual Date</th>
                   <th class="px-4 py-3">Status</th>
-                  <th class="px-4 py-3 text-right">Action</th>
+                  <th class="no-print px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody id="orders-table-body" class="divide-y divide-slate-100"></tbody>
@@ -291,17 +341,24 @@
 
       <!-- PANEL 2: SINGLE ORDER DETAIL & DAILY PRODUCTION LOG -->
       <section id="panel-order-detail" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="no-print flex flex-wrap items-center justify-between gap-3">
           <button id="btn-back-orders" type="button"
             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
             Back to All Orders
           </button>
-          <button id="btn-delete-order" type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer">
-            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-            Delete Order
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-print-order-detail" type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+              <i data-lucide="printer" class="h-3.5 w-3.5"></i>
+              Print Order Sheet / PDF
+            </button>
+            <button id="btn-delete-order" type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+              <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              Delete Order
+            </button>
+          </div>
         </div>
 
         <!-- Order Header Card -->
@@ -379,7 +436,7 @@
         <!-- Daily Production Log & Add Form -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <!-- Add Daily Production Entry Form -->
-          <div class="lg:col-span-4 rounded-xl bg-white p-5 border border-slate-200 shadow-sm h-fit">
+          <div class="no-print lg:col-span-4 rounded-xl bg-white p-5 border border-slate-200 shadow-sm h-fit">
             <h3 class="text-sm font-bold text-slate-900 mb-1">Log Daily Target / Production</h3>
             <p class="text-xs text-slate-500 mb-4">Enter today&apos;s Target in the morning (leave Actual blank). Update Actual Production the next morning directly in the table.</p>
             <form id="add-log-form" class="space-y-3.5">
@@ -406,7 +463,7 @@
           </div>
 
           <!-- Daily Production Table -->
-          <div class="lg:col-span-8 rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div class="print-full-width lg:col-span-8 rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
             <div class="border-b border-slate-200 px-4 py-3 bg-slate-50/70">
               <h3 class="text-sm font-bold text-slate-900">Daily Production Log</h3>
             </div>
@@ -420,7 +477,7 @@
                     <th class="px-3.5 py-2.5 text-right">Efficiency</th>
                     <th class="px-3.5 py-2.5 text-right">Total Up To Date</th>
                     <th class="px-3.5 py-2.5">Expected Date</th>
-                    <th class="px-3.5 py-2.5 text-right"></th>
+                    <th class="no-print px-3.5 py-2.5 text-right"></th>
                   </tr>
                 </thead>
                 <tbody id="detail-logs-body" class="divide-y divide-slate-100"></tbody>
@@ -605,8 +662,62 @@
         minute: '2-digit',
         second: '2-digit'
       });
+      const formatted = `${day}-${month}-${year}, ${time}`;
       const el = document.getElementById('live-clock');
-      if (el) el.textContent = `${day}-${month}-${year}, ${time}`;
+      if (el) el.textContent = formatted;
+      const printEl = document.getElementById('print-timestamp');
+      if (printEl) printEl.textContent = formatted;
+    }
+
+    function exportOrdersCSV() {
+      if (!state.orders.length) {
+        showToast('No orders to export.', 'error');
+        return;
+      }
+      const headers = [
+        'Order No', 'Customer', 'Fabric Type', 'GSM', 'Machine No',
+        'Total Order Qty (lbs)', 'Total Produced (lbs)', 'Avg Daily Prod (lbs/day)', 'Avg Efficiency (%)',
+        'Batch #', 'Batch Qty (lbs)', 'Customer Delivery Date', 'Expected Date', 'Actual Delivery Date', 'Status'
+      ];
+      const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const rows = [headers.map(escapeCSV).join(',')];
+
+      state.orders.forEach(order => {
+        const a = computeOrderAnalytics(order);
+        a.computedBatches.forEach(b => {
+          const exp = b.expectedDate === 'Ready' || b.expectedDate === 'Pending log' || b.expectedDate === '—'
+            ? b.expectedDate
+            : formatShortDate(b.expectedDate);
+          rows.push([
+            order.order_no,
+            order.customer,
+            order.fabric_type,
+            order.gsm,
+            order.machine_no,
+            a.totalOrderQty,
+            a.totalProduced,
+            Math.round(a.avgDailyProd),
+            a.avgEfficiency.toFixed(2),
+            `Batch #${b.index}`,
+            b.quantity,
+            formatShortDate(b.delivery_date),
+            exp,
+            b.actual_date ? formatShortDate(b.actual_date) : '',
+            b.status
+          ].map(escapeCSV).join(','));
+        });
+      });
+
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `knitting_orders_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!');
     }
 
     function statusBadgeHTML(status) {
@@ -897,7 +1008,7 @@
             : '<span class="text-slate-400">—</span>';
 
           const actionCellHTML = idx === 0
-            ? `<td class="px-4 py-3 text-right align-top" rowspan="${matchingBatches.length}">
+            ? `<td class="no-print px-4 py-3 text-right align-top" rowspan="${matchingBatches.length}">
                 <button type="button" data-open-order="${order.id}"
                   class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
                   Production Log
@@ -1033,7 +1144,7 @@
             <td class="px-3.5 py-2.5 font-semibold text-amber-700 tabular-nums">
               ${!log.hasActual ? '<span class="text-slate-400">—</span>' : (log.expectedDate === 'Completed' ? '<span class="text-emerald-600">Completed</span>' : (log.expectedDate ? formatShortDate(log.expectedDate) : '—'))}
             </td>
-            <td class="px-3.5 py-2.5 text-right">
+            <td class="no-print px-3.5 py-2.5 text-right">
               <button type="button" data-delete-log="${log.id}" title="Remove entry"
                 class="text-slate-400 hover:text-rose-600 transition cursor-pointer">
                 <i data-lucide="x" class="h-4 w-4"></i>
@@ -1224,6 +1335,16 @@
           if (btn.dataset.tab === 'new-order') resetNewOrderForm();
           switchTab(btn.dataset.tab);
         });
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', exportOrdersCSV);
+      document.getElementById('btn-print-orders').addEventListener('click', () => {
+        updateClock();
+        window.print();
+      });
+      document.getElementById('btn-print-order-detail').addEventListener('click', () => {
+        updateClock();
+        window.print();
       });
 
       document.getElementById('btn-quick-new-order').addEventListener('click', () => {
